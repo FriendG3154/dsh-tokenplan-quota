@@ -1,6 +1,6 @@
 {
   "name": "dsh-tokenplan-quota",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Token Plan quota panel for DeepSeek Harness: live view of remaining Qianwen Token Plan Credits (tier, reset time, data-source badge) via the official qianwen CLI with a local estimate fallback.",
   "license": "MIT",
   "type": "module",
@@ -37,7 +37,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
