@@ -918,12 +918,31 @@ export function apply(ctx, config) {
       json(res, 200, { present: !!key, hint: key ? `sk-sp-…${key.slice(-4)}` : null });
     } },
   ];
+  // v0.2.5: DSH admission fence (catalog maintainer note, PR #19015). Every
+  // route now consults the connection service before doing any work:
+  // requestRejection() applies the Host/Origin trust fence and requires an
+  // authenticated owner peer (browser cookie from /connect or an API
+  // credential), returning 403 (untrusted origin/host) or 401 (anonymous).
+  // This is exactly the check the official rpc channel applies internally
+  // (dsh-client-connection/src/rpc-host.ts register()). connection is read
+  // with a soft ctx.get so our fiber never hard-depends on it; if a host
+  // predates the service we keep the previous behaviour (fail-open) — the
+  // declared engines.dsh floor is the version where the API is verified.
+  const connection = ctx.get('connection');
   for (const r of routes) {
     const dispose = ctx.webServer.register({
       kind: 'exact',
       path: r.path,
       handler: async (req, res) => {
         try {
+          if (connection && typeof connection.requestRejection === 'function') {
+            const rejection = connection.requestRejection(req);
+            if (rejection) {
+              res.writeHead(rejection);
+              res.end(rejection === 401 ? 'unauthorized' : 'forbidden');
+              return;
+            }
+          }
           if (r.path.endsWith('/settings') && req.method !== 'POST') return json(res, 405, { error: 'method-not-allowed' });
           await r.handle(req, res);
         } catch (e) {
